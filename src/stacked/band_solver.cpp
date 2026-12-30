@@ -688,7 +688,14 @@ class Stacked_solver
             auto p  = list__[i];
             auto& e = heevd[i].eval;
             if (heevd[i].info || !std::all_of(e.begin(), e.end(), [](double x) { return std::isfinite(x); })) {
-                p->fail("failed to diagonalize the Hamiltonian matrix");
+                std::stringstream s;
+                s << "failed to diagonalize the Hamiltonian matrix of size " << heevd[i].n << ", ";
+                if (heevd[i].info < 0) {
+                    s << "it has infinite numbers or NaNs";
+                } else {
+                    s << "info: " << heevd[i].info;
+                }
+                p->fail(s.str());
                 continue;
             }
             std::copy(e.begin(), e.begin() + p->nb - p->L, p->eval.begin() + p->L);
