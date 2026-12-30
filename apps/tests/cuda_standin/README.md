@@ -18,4 +18,5 @@ What is checked, because the real thing would fail or be undefined:
 
 Other variables: `CUDA_STANDIN_MEMORY` (size of the device in MB, default 2048), `CUDA_STANDIN_CHECK=1` (look for host
 pointers in kernel arguments and descriptors), `CUDA_STANDIN_SYEV_FAIL=n` (every n-th matrix of a batched solver fails),
-`CUDA_STANDIN_SYEV_REFUSE=1` (the batched solver returns an error code).
+`CUDA_STANDIN_SYEV_REFUSE=1` (the batched solver returns an error code), `CUDA_STANDIN_SYEV_DISORDER=1` (degenerate
+eigen-values are in the wrong order by a rounding error, as cuSOLVER returns them sometimes).

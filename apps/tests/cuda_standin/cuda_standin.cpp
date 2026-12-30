@@ -11,6 +11,7 @@
 #include <complex>
 #include <cstdio>
 #include <deque>
+#include <limits>
 #include <map>
 #include <mutex>
 #include <sys/mman.h>
@@ -776,6 +777,7 @@ do_eig(cusolverDnHandle_t h, cusolverEigMode_t jobz, cublasFillMode_t uplo, int6
         return CUSOLVER_STATUS_INTERNAL_ERROR;
     }
     int const every = batched ? static_cast<int>(env("CUDA_STANDIN_SYEV_FAIL", 0)) : 0;
+    bool const disorder = env("CUDA_STANDIN_SYEV_DISORDER", 0) != 0;
     enqueue(h->stream, [=]() {
         std::memset(work, 0xff, work_bytes);
         if (host_bytes) {
@@ -804,6 +806,14 @@ do_eig(cusolverDnHandle_t h, cusolverEigMode_t jobz, cublasFillMode_t uplo, int6
             std::vector<int> iw(liwork);
             zheevd_("V", uplo == CUBLAS_FILL_MODE_LOWER ? "L" : "U", &m, ai, &l, wi, zw.data(), &lwork, rw.data(),
                     &lrwork, iw.data(), &liwork, &info[i], 1, 1);
+            /* cuSOLVER does this now and then */
+            if (disorder && info[i] == 0) {
+                for (int k = 1; k < m; k++) {
+                    if (wi[k] - wi[k - 1] <= 1e-14 * std::max(std::abs(wi[0]), std::abs(wi[m - 1]))) {
+                        wi[k] = std::nextafter(wi[k - 1], -std::numeric_limits<double>::infinity());
+                    }
+                }
+            }
         }
     });
     return CUSOLVER_STATUS_SUCCESS;

@@ -1321,6 +1321,9 @@ class Backend_cuda : public Backend
             solver_info__[i] = library_failed[k] ? 0 : h_status[num + k];
             if (status__[i] == eig_ok) {
                 job.eval.assign(h_w + w_pos, h_w + w_pos + job.n);
+                /* degenerate values can be in the wrong order by a rounding error, see Eig_check_kernel; the values are
+                   put in order, for the vectors this change is not larger than their error */
+                std::sort(job.eval.begin(), job.eval.end());
             }
             w_pos += size(i);
         }
