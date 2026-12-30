@@ -1,0 +1,338 @@
+
+=================== machine ===================
+Wed Dec 30 14:15:46 UTC 2026
+Linux 6.4.0-150600.23.143-64kb aarch64
+commit 344496dc4 A single rank needs no new communicators and no BLACS context
+Model name:                              Neoverse-V2
+cores for this process: 72, memory: 898 GB
+page size: 65536
+Cuda compilation tools, release 13.4, V13.4.59
+Build cuda_13.4.r13.4/compiler.38657139_0
+index, name, driver_version, memory.total [MiB], memory.used [MiB], clocks.max.sm [MHz], power.limit [W]
+0, NVIDIA GH200 120GB, 595.91.07, 97871 MiB, 3 MiB, 1980 MHz, 900.00 W
+1, NVIDIA GH200 120GB, 595.91.07, 97871 MiB, 3 MiB, 1980 MHz, 900.00 W
+2, NVIDIA GH200 120GB, 595.91.07, 97871 MiB, 3 MiB, 1980 MHz, 900.00 W
+3, NVIDIA GH200 120GB, 595.91.07, 97871 MiB, 3 MiB, 1980 MHz, 900.00 W
+CUDA_VISIBLE_DEVICES=0
+MPICH_GPU_SUPPORT_ENABLED=1
+OMP_NUM_THREADS=1
+OPENBLAS_NUM_THREADS=1
+SIRIUS_STREAM=SCRATCH/install/linux-neoverse_v2/sirius-develop-w34rsmd2u2rl2a5q7dpoonyq7asl7hoi/bin/sirius.stream
+
+=================== compilation of the test ===================
++ nvcc -ccbin /user-environment/linux-neoverse_v2/gcc-14.4.0-vea2lzh6p4zjj4fpzw3tdzhiif526dqv/bin/g++ -O3 -std=c++17 -arch=sm_90 -DSTACKED_STANDALONE -I src src/stacked/backend_cuda.cu apps/tests/test_stacked_backend.cpp src/core/cmd_args.cpp -lcublas -lcufft -lcusolver -o SCRATCH/logs/first_run_before.work/test_stacked_backend
+
+=================== test, default ===================
+backend: cuda
+apply_local                                      1.30e-15  OK
+add_density                                      2.05e-12  OK
+apply_local, alone vs batch                      0.00e+00  OK
+add_density, alone vs batch                      0.00e+00  OK
+transforms of all lengths up to 128              1.99e-15  OK
+transforms of realistic boxes                    8.56e-16  OK
+gemm                                             4.90e-14  OK
+potrf                                            2.84e-13  OK
+potrf, broken jobs are found                     0.00e+00  OK
+trsm                                             7.78e-15  OK
+heevd                                            4.06e-13  OK
+heevd, info and order of eigen-values            0.00e+00  OK
+projectors                                       0.00e+00  OK
+residuals                                        3.20e-14  OK
+copy                                             0.00e+00  OK
+independent jobs: apply_local                    0.00e+00  OK
+independent jobs: add_density                    0.00e+00  OK
+independent jobs: gemm                           0.00e+00  OK
+independent jobs: potrf and trsm                 0.00e+00  OK
+independent jobs: heevd                          0.00e+00  OK
+independent jobs: residuals                      0.00e+00  OK
+arrays keep their contents                       0.00e+00  OK
+too large array is refused                       0.00e+00  OK
+arena is back to the start                       0.00e+00  OK
+available memory is back                         0.00e+00  OK
+box_index is changed in place                    5.55e-16  OK
+wrong arguments are refused                      0.00e+00  OK
+many different spheres                           3.69e-16  OK
+3000 small products                              7.12e-15  OK
+launches for them                                1.00e+00  OK
+waits for them                                   0.00e+00  OK
+memory is returned                               0.00e+00  OK
+jobs: 4165, transforms: 6695, launches: 1668, waits: 1022
+[test, default: exit code 0, 3 s]
+
+=================== test, libraries ===================
+backend: cuda
+apply_local                                      1.30e-15  OK
+add_density                                      1.82e-12  OK
+apply_local, alone vs batch                      0.00e+00  OK
+add_density, alone vs batch                      0.00e+00  OK
+transforms of all lengths up to 128              2.16e-15  OK
+transforms of realistic boxes                    8.56e-16  OK
+gemm                                             4.16e-14  OK
+potrf                                            2.84e-13  OK
+potrf, broken jobs are found                     0.00e+00  OK
+trsm                                             7.78e-15  OK
+heevd                                            4.06e-13  OK
+heevd, info and order of eigen-values            0.00e+00  OK
+projectors                                       0.00e+00  OK
+residuals                                        3.20e-14  OK
+copy                                             0.00e+00  OK
+independent jobs: apply_local                    0.00e+00  OK
+independent jobs: add_density                    0.00e+00  OK
+independent jobs: gemm                           0.00e+00  OK
+independent jobs: potrf and trsm                 0.00e+00  OK
+independent jobs: heevd                          0.00e+00  OK
+independent jobs: residuals                      0.00e+00  OK
+arrays keep their contents                       0.00e+00  OK
+too large array is refused                       0.00e+00  OK
+arena is back to the start                       0.00e+00  OK
+available memory is back                         0.00e+00  OK
+box_index is changed in place                    4.69e-16  OK
+wrong arguments are refused                      0.00e+00  OK
+many different spheres                           3.69e-16  OK
+3000 small products                              7.11e-15  OK
+memory is returned                               0.00e+00  OK
+jobs: 4165, transforms: 6695, launches: 4767, waits: 1086
+[test, libraries: exit code 0, 4 s]
+
+=================== benchmark, default ===================
+backend: cuda
+
+copies of ordinary memory               to device to host [GB/s]
+    4096 x       16 KB                        7.09           1.97
+     256 x      256 KB                       17.74          25.75
+      64 x     1024 KB                       20.65          69.95
+       8 x     8192 KB                      271.24         141.98
+       1 x    65536 KB                      374.10         162.47
+       1 x   262144 KB                      404.36         167.53
+
+1 crystals, 30 k-points, 60 bands, 5079 plane waves, box of 91125 points, 1.0 GB of arrays
+call                                time [ms]       jobs   us per job    TFlop/s launches
+apply_local                             4.491         30       149.70      6.017        5
+add_density                             3.462         30       115.39      3.903        4
+gemm <beta|psi>                         2.584         30        86.13      5.096        1
+gemm beta * D<beta|psi>                 1.599         30        53.29      8.235        1
+gemm <phi|psi>                          2.562         30        85.41      3.425        1
+gemm phi * z                            1.075         30        35.82      8.168        1
+residuals                               0.279         30         9.30      0.000        1
+copy                                    0.069         30         2.30      0.000        1
+projectors                              0.254         30         8.47      0.000        1
+potrf                                   0.154         30         5.14      0.056        3
+trsm                                    0.405         30        13.49      5.424        1
+heevd 53..60                            0.512         30        17.08      0.215        5
+heevd 113..120                          2.100         30        69.99      0.420        5
+heevd 173..180                          7.014         30       233.81      0.424        5
+one step of all bands: 29.779 ms = 992.6 us per k-point
+device time for 15 SCF iterations with 4.7 steps: 2.151 s per crystal
+
+8 crystals, 30 k-points, 60 bands, 5400 plane waves, box of 96836 points, 8.8 GB of arrays
+call                                time [ms]       jobs   us per job    TFlop/s launches
+apply_local                            43.256        240       180.23      5.339       35
+add_density                            31.348        240       130.62      3.684       28
+gemm <beta|psi>                        14.081        240        58.67      7.951        1
+gemm beta * D<beta|psi>                12.618        240        52.58      8.873        1
+gemm <phi|psi>                         10.214        240        42.56      7.308        1
+gemm phi * z                            8.706        240        36.28      8.574        1
+residuals                               2.121        240         8.84      0.000        1
+copy                                    0.416        240         1.73      0.000        1
+projectors                              1.970        240         8.21      0.000        1
+potrf                                   0.162        240         0.68      0.427        3
+trsm                                    2.952        240        12.30      6.321        1
+heevd 53..60                            1.261        240         5.25      0.699        5
+heevd 113..120                          7.066        240        29.44      0.998        5
+heevd 173..180                         20.821        240        86.75      1.143        5
+one step of all bands: 185.999 ms = 775.0 us per k-point
+device time for 15 SCF iterations with 4.7 steps: 1.698 s per crystal
+
+32 crystals, 30 k-points, 60 bands, 5400 plane waves, box of 96836 points, 35.3 GB of arrays
+call                                time [ms]       jobs   us per job    TFlop/s launches
+apply_local                           174.428        960       181.70      5.296      140
+add_density                           125.747        960       130.99      3.673      112
+gemm <beta|psi>                        53.157        960        55.37      8.425        1
+gemm beta * D<beta|psi>                49.823        960        51.90      8.989        1
+gemm <phi|psi>                         36.219        960        37.73      8.244        1
+gemm phi * z                           34.494        960        35.93      8.656        1
+residuals                               8.414        960         8.76      0.000        1
+copy                                    1.601        960         1.67      0.000        1
+projectors                              7.833        960         8.16      0.000        1
+potrf                                   0.356        960         0.37      0.777        3
+trsm                                   11.716        960        12.20      6.371        1
+heevd 53..60                            4.522        960         4.71      0.780        5
+heevd 113..120                         27.806        960        28.96      1.014        5
+heevd 173..180                         75.091        960        78.22      1.268       10
+one step of all bands: 719.499 ms = 749.5 us per k-point
+device time for 15 SCF iterations with 4.7 steps: 1.644 s per crystal
+[benchmark, default: exit code 0, 7 s]
+
+=================== benchmark, libraries ===================
+backend: cuda
+
+copies of ordinary memory               to device to host [GB/s]
+    4096 x       16 KB                        7.46           2.02
+     256 x      256 KB                       19.70          26.19
+      64 x     1024 KB                       21.34          71.22
+       8 x     8192 KB                      272.76         142.13
+       1 x    65536 KB                      371.78         162.71
+       1 x   262144 KB                      403.82         167.51
+
+1 crystals, 30 k-points, 60 bands, 5079 plane waves, box of 91125 points, 1.0 GB of arrays
+call                                time [ms]       jobs   us per job    TFlop/s launches
+apply_local                            13.624         30       454.14      1.984       32
+add_density                             8.951         30       298.36      1.510       22
+gemm <beta|psi>                         0.790         30        26.34     16.664       19
+gemm beta * D<beta|psi>                 0.715         30        23.84     18.408       19
+gemm <phi|psi>                          0.742         30        24.72     11.837       19
+gemm phi * z                            0.583         30        19.43     15.059       19
+residuals                               0.278         30         9.27      0.000        1
+copy                                    0.068         30         2.28      0.000        1
+projectors                              0.255         30         8.50      0.000        1
+potrf                                   0.152         30         5.07      0.057        3
+trsm                                    0.408         30        13.59      5.384        1
+heevd 53..60                            0.522         30        17.39      0.211        5
+heevd 113..120                          2.114         30        70.48      0.417        5
+heevd 173..180                          7.092         30       236.41      0.419        5
+one step of all bands: 25.629 ms = 854.3 us per k-point
+device time for 15 SCF iterations with 4.7 steps: 1.941 s per crystal
+
+8 crystals, 30 k-points, 60 bands, 5400 plane waves, box of 96836 points, 8.8 GB of arrays
+call                                time [ms]       jobs   us per job    TFlop/s launches
+apply_local                           112.026        240       466.77      2.062      279
+add_density                            72.104        240       300.43      1.602      183
+gemm <beta|psi>                         5.993        240        24.97     18.683      107
+gemm beta * D<beta|psi>                 5.958        240        24.82     18.793      107
+gemm <phi|psi>                          5.549        240        23.12     13.452      107
+gemm phi * z                            4.890        240        20.38     15.264      107
+residuals                               2.121        240         8.84      0.000        1
+copy                                    0.419        240         1.75      0.000        1
+projectors                              1.971        240         8.21      0.000        1
+potrf                                   0.163        240         0.68      0.424        3
+trsm                                    2.995        240        12.48      6.231        1
+heevd 53..60                            1.276        240         5.32      0.691        5
+heevd 113..120                          7.041        240        29.34      1.001        5
+heevd 173..180                         20.818        240        86.74      1.143        5
+one step of all bands: 195.728 ms = 815.5 us per k-point
+device time for 15 SCF iterations with 4.7 steps: 1.860 s per crystal
+
+32 crystals, 30 k-points, 60 bands, 5400 plane waves, box of 96836 points, 35.3 GB of arrays
+call                                time [ms]       jobs   us per job    TFlop/s launches
+apply_local                           449.689        960       468.43      2.054     1139
+add_density                           285.361        960       297.25      1.619      733
+gemm <beta|psi>                        19.663        960        20.48     22.777      191
+gemm beta * D<beta|psi>                22.518        960        23.46     19.889      191
+gemm <phi|psi>                         15.540        960        16.19     19.213      191
+gemm phi * z                           17.363        960        18.09     17.196      191
+residuals                               8.408        960         8.76      0.000        1
+copy                                    1.599        960         1.67      0.000        1
+projectors                              7.831        960         8.16      0.000        1
+potrf                                   0.374        960         0.39      0.738        3
+trsm                                   11.698        960        12.19      6.381        1
+heevd 53..60                            4.510        960         4.70      0.782        5
+heevd 113..120                         28.037        960        29.21      1.006        5
+heevd 173..180                         75.129        960        78.26      1.267       10
+one step of all bands: 738.473 ms = 769.2 us per k-point
+device time for 15 SCF iterations with 4.7 steps: 1.761 s per crystal
+[benchmark, libraries: exit code 0, 11 s]
+
+=================== stream, small crystals on the GPU ===================
+     1  test23                   ok                   -0.45071011 Ha, 12 SCF steps, 1.1 s
+     2  test04                   ok                  -36.67133239 Ha, 21 SCF steps, 1.7 s
+     3  test08                   ok                   -8.98813418 Ha, 33 SCF steps, 1.8 s
+     4  test10                   ok                 -146.56680331 Ha, 21 SCF steps, 1.8 s
+     5  test06                   ok                 -250.22327001 Ha, 32 SCF steps, 2.4 s
+     6  relax_test04             ok                  -36.66951713 Ha, 58 SCF steps, 3.9 s
+finished: 6 ok, 0 not converged, 0 failed in 4.3 s, 5024.4 crystals per hour
+largest number of crystals at once 6, average stack 12.1 band problems (1.9 crystals) in 94 calls, largest 25, device busy 17.4%
+device thread, seconds: idle 3.20, waiting for the device 0.49, starting work on the device 0.15, own work 0.03
+  stages: bands 0.60 close 0.00 density 0.03 fetch 0.00 move 0.00 open 0.05
+device, per call of the band stage: launches 173.86, waits 20.44, copies 20.98, MB to device 0.76, MB to host 0.66; peak memory 0.09 GB
+radial tables: 60 computed, 0 read from disk, 132 reused
+[stream, small crystals on the GPU: exit code 0, 7 s]
+
+=================== stream, small crystals on the CPU ===================
+     1  test23                   ok                   -0.45071011 Ha, 12 SCF steps, 0.7 s
+     2  test08                   ok                   -8.98813418 Ha, 33 SCF steps, 1.0 s
+     3  test04                   ok                  -36.67133239 Ha, 21 SCF steps, 1.3 s
+     4  test10                   ok                 -146.56680331 Ha, 21 SCF steps, 2.8 s
+     5  test06                   ok                 -250.22327001 Ha, 32 SCF steps, 4.3 s
+     6  relax_test04             ok                  -36.66951713 Ha, 58 SCF steps, 5.1 s
+finished: 6 ok, 0 not converged, 0 failed in 5.1 s, 4246.1 crystals per hour
+largest number of crystals at once 6
+radial tables: 0 computed, 60 read from disk, 132 reused
+[stream, small crystals on the CPU: exit code 0, 8 s]
+
+=================== GPU against CPU ===================
+test08         OK      energy 8.9e-14  forces 3.4e-26  stress 1.2e-15  SCF steps 33 / 33
+test23         OK      energy 2.4e-12  forces 0.0e+00  stress 3.5e-15  SCF steps 12 / 12
+test04         OK      energy 2.0e-13  forces 0.0e+00  stress 1.7e-14  SCF steps 21 / 21
+test10         OK      energy 2.0e-13  forces 0.0e+00  stress 0.0e+00  SCF steps 21 / 21
+test06         OK      energy 4.9e-12  forces 0.0e+00  stress 4.7e-14  SCF steps 32 / 32
+relax_test04   OK      energy 1.8e-13  forces 0.0e+00  stress 3.6e-15  SCF steps 58 / 58
+
+=================== stream, 64 crystals, 72 host threads ===================
+finished: 64 ok, 0 not converged, 0 failed in 6.5 s, 35318.4 crystals per hour
+largest number of crystals at once 64, average stack 134.1 band problems (21.3 crystals) in 51 calls, largest 384, device busy 46.1%
+device thread, seconds: idle 3.39, waiting for the device 2.29, starting work on the device 0.37, own work 0.24
+  stages: bands 2.54 close 0.00 density 0.24 fetch 0.00 open 0.12
+device, per call of the band stage: launches 555.27, waits 97.02, copies 178.27, MB to device 24.56, MB to host 28.87; peak memory 2.35 GB
+radial tables: 77 computed, 22 read from disk, 1661 reused
+[stream, 64 crystals, 72 host threads: exit code 0, 7 s]
+nvidia-smi: average use 24%, largest memory 82894 MB, average power 174 W, average clock 1980 MHz
+host seconds per finished crystal (64): potential 0.63, setup 0.34, mixer 0.17, density_host 0.14, stress 0.11, hamiltonian 0.06, forces 0.05, occupancies 0.01
+
+=================== stream, 256 crystals, 72 host threads ===================
+finished: 256 ok, 0 not converged, 0 failed in 16.2 s, 57057.9 crystals per hour
+largest number of crystals at once 256, average stack 538.7 band problems (85.5 crystals) in 51 calls, largest 1444, device busy 59.7%
+device thread, seconds: idle 6.14, waiting for the device 6.18, starting work on the device 1.79, own work 1.11
+  stages: bands 7.15 close 0.01 density 0.94 fetch 0.02 open 0.96
+device, per call of the band stage: launches 833.04, waits 257.57, copies 642.57, MB to device 98.38, MB to host 115.52; peak memory 8.81 GB
+radial tables: 0 computed, 99 read from disk, 6941 reused
+[stream, 256 crystals, 72 host threads: exit code 0, 20 s]
+nvidia-smi: average use 51%, largest memory 82895 MB, average power 209 W, average clock 1978 MHz
+host seconds per finished crystal (256): potential 0.78, setup 0.43, mixer 0.22, density_host 0.18, stress 0.17, hamiltonian 0.11, forces 0.06, finish 0.02, occupancies 0.01
+
+=================== stream, 64 crystals, 18 host threads ===================
+finished: 64 ok, 0 not converged, 0 failed in 6.4 s, 35843.6 crystals per hour
+largest number of crystals at once 64, average stack 133.8 band problems (21.3 crystals) in 51 calls, largest 228, device busy 52.4%
+device thread, seconds: idle 2.96, waiting for the device 2.61, starting work on the device 0.41, own work 0.24
+  stages: bands 2.89 close 0.00 density 0.23 fetch 0.00 open 0.13
+device, per call of the band stage: launches 690.53, waits 107.96, copies 184.10, MB to device 24.50, MB to host 28.82; peak memory 1.52 GB
+radial tables: 0 computed, 99 read from disk, 1661 reused
+[stream, 64 crystals, 18 host threads: exit code 0, 10 s]
+nvidia-smi: average use 34%, largest memory 82893 MB, average power 160 W, average clock 1980 MHz
+host seconds per finished crystal (64): potential 0.55, setup 0.18, density_host 0.12, stress 0.11, mixer 0.09, hamiltonian 0.06, forces 0.05
+
+=================== stream, 256 crystals, 18 host threads ===================
+finished: 256 ok, 0 not converged, 0 failed in 20.8 s, 44314.7 crystals per hour
+largest number of crystals at once 220, average stack 266.7 band problems (42.3 crystals) in 103 calls, largest 708, device busy 49.4%
+device thread, seconds: idle 10.17, waiting for the device 7.69, starting work on the device 1.17, own work 1.07
+  stages: bands 8.58 close 0.00 density 0.96 fetch 0.01 open 0.38
+device, per call of the band stage: launches 729.77, waits 153.99, copies 332.99, MB to device 48.71, MB to host 57.20; peak memory 4.94 GB
+radial tables: 0 computed, 99 read from disk, 6941 reused
+[stream, 256 crystals, 18 host threads: exit code 0, 22 s]
+nvidia-smi: average use 56%, largest memory 82894 MB, average power 196 W, average clock 1980 MHz
+host seconds per finished crystal (256): potential 0.57, setup 0.18, density_host 0.13, stress 0.11, mixer 0.09, hamiltonian 0.06, forces 0.05, finish 0.01, occupancies 0.01
+
+=================== stream, 64 crystals, 1 host threads ===================
+finished: 64 ok, 0 not converged, 0 failed in 84.0 s, 2742.7 crystals per hour
+largest number of crystals at once 6, average stack 13.7 band problems (2.2 crystals) in 500 calls, largest 24, device busy 11.4%
+device thread, seconds: idle 74.24, waiting for the device 8.23, starting work on the device 1.05, own work 0.25
+  stages: bands 9.01 close 0.00 density 0.30 fetch 0.00 open 0.22
+device, per call of the band stage: launches 326.85, waits 35.37, copies 32.43, MB to device 2.50, MB to host 2.94; peak memory 0.17 GB
+radial tables: 0 computed, 99 read from disk, 1661 reused
+[stream, 64 crystals, 1 host threads: exit code 0, 88 s]
+nvidia-smi: average use 9%, largest memory 82894 MB, average power 132 W, average clock 1980 MHz
+host seconds per finished crystal (64): potential 0.53, setup 0.15, density_host 0.12, stress 0.10, mixer 0.08, hamiltonian 0.05, forces 0.04
+
+=================== stream, 256 crystals, 1 host threads ===================
+stopped: 137 ok, 0 not converged, 0 failed in 149.4 s, 3300.2 crystals per hour
+largest number of crystals at once 8, average stack 14.3 band problems (2.3 crystals) in 1040 calls, largest 28, device busy 13.6%
+device thread, seconds: idle 128.89, waiting for the device 17.69, starting work on the device 2.12, own work 0.53
+  stages: bands 19.33 close 0.00 density 0.64 fetch 0.00 open 0.37
+device, per call of the band stage: launches 336.11, waits 36.29, copies 33.49, MB to device 2.60, MB to host 3.01; peak memory 0.18 GB
+radial tables: 0 computed, 99 read from disk, 3784 reused
+[stream, 256 crystals, 1 host threads: exit code 124, 150 s]
+nvidia-smi: average use 13%, largest memory 82893 MB, average power 132 W, average clock 1980 MHz
+host seconds per finished crystal (137): potential 0.51, setup 0.15, density_host 0.12, stress 0.10, mixer 0.08, hamiltonian 0.05, forces 0.04
+
+=================== summary ===================
+time on the GPU: 339 s
+no problems

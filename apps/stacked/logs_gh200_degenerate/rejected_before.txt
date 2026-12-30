@@ -1,0 +1,18 @@
+DIAG call 37261 pass 0 status 2 info 0 refused 0 method 2 n 70 size 80 lda 80 pos 9 of group 38 jobs 143 norm 19.318317050680033 trace 107.29047178373766 sum-trace -2.842e-14 inf 0 unsorted 1 dump 0
+DIAG call 37637 pass 0 status 2 info 0 refused 0 method 2 n 70 size 80 lda 80 pos 9 of group 38 jobs 135 norm 19.318317050680033 trace 107.29047178373766 sum-trace -2.842e-14 inf 0 unsorted 1 dump 0
+DIAG call 49560 pass 0 status 2 info 0 refused 0 method 2 n 70 size 80 lda 80 pos 26 of group 46 jobs 120 norm 18.96213840108167 trace 103.15174662277036 sum-trace -4.263e-14 inf 0 unsorted 1 dump 1
+DIAG call 39555 pass 0 status 2 info 0 refused 0 method 2 n 70 size 80 lda 80 pos 9 of group 38 jobs 144 norm 19.318317050680033 trace 107.29047178373766 sum-trace -2.842e-14 inf 0 unsorted 1 dump 0
+DIAG call 37837 pass 0 status 2 info 0 refused 0 method 2 n 69 size 80 lda 80 pos 3 of group 36 jobs 135 norm 19.118927151804463 trace 104.7967930198279 sum-trace 0.000e+00 inf 0 unsorted 1 dump 0
+DIAG call 38443 pass 0 status 2 info 0 refused 0 method 2 n 61 size 64 lda 80 pos 20 of group 77 jobs 437 norm 15.135550625783839 trace 75.42392672728306 sum-trace -1.421e-14 inf 0 unsorted 1 dump 0
+DIAG call 39551 pass 0 status 2 info 0 refused 0 method 2 n 70 size 80 lda 80 pos 9 of group 38 jobs 144 norm 19.318317050680033 trace 107.29047178373766 sum-trace -2.842e-14 inf 0 unsorted 1 dump 0
+DIAG call 39652 pass 0 status 2 info 0 refused 0 method 2 n 61 size 64 lda 80 pos 20 of group 77 jobs 437 norm 15.135550625783839 trace 75.42392672728306 sum-trace -1.421e-14 inf 0 unsorted 1 dump 0
+DIAG call 29446 pass 0 status 2 info 0 refused 0 method 2 n 70 size 80 lda 80 pos 3 of group 44 jobs 211 norm 19.845279052984608 trace 110.47825120346995 sum-trace -7.105e-14 inf 0 unsorted 1 dump 0
+DIAG call 175371 pass 0 status 2 info 0 refused 0 method 2 n 64 size 64 lda 80 pos 7 of group 39 jobs 333 norm 17.104092725448691 trace 86.580086765348355 sum-trace -2.842e-14 inf 0 unsorted 1 dump 1
+DIAG call 175371 pass 1 status 2 info 0 refused 0 method 3 n 64 size 64 lda 80 pos 0 of group 1 jobs 1 norm 17.104092725448691 trace 86.580086765348355 sum-trace -2.842e-14 inf 0 unsorted 1 dump 2
+DIAG FAIL info 65 n 64 N 64 L 0 nb 40 cap 80 m 1376 step 3 stack 333
+DIAG call 35722 pass 0 status 2 info 0 refused 0 method 2 n 60 size 64 lda 80 pos 38 of group 58 jobs 397 norm 15.076592464353787 trace 73.869073932396319 sum-trace -2.842e-14 inf 0 unsorted 1 dump 0
+DIAG call 39403 pass 0 status 2 info 0 refused 0 method 2 n 69 size 80 lda 80 pos 11 of group 23 jobs 116 norm 19.00965068646282 trace 104.07772906949261 sum-trace 1.421e-14 inf 0 unsorted 1 dump 1
+DIAG call 171236 pass 0 status 2 info 10 refused 0 method 2 n 34 size 48 lda 136 pos 426 of group 592 jobs 900 norm 7.1728048747879356 trace -3.5269412376694946 sum-trace -3.997e-15 inf 0 unsorted 0 dump 2
+DIAG call 180410 pass 0 status 2 info 0 refused 0 method 2 n 60 size 64 lda 80 pos 6 of group 43 jobs 343 norm 16.19975603278467 trace 74.50268638178099 sum-trace -1.421e-14 inf 0 unsorted 1 dump 3
+DIAG call 225383 pass 0 status 2 info 0 refused 0 method 2 n 60 size 64 lda 80 pos 12 of group 24 jobs 278 norm 16.132518096766585 trace 74.095420843460317 sum-trace 1.421e-14 inf 0 unsorted 1 dump 4
+DIAG call 232002 pass 0 status 2 info 31 refused 0 method 2 n 68 size 80 lda 136 pos 59 of group 308 jobs 600 norm 21.946870302944706 trace 107.39139142609928 sum-trace -4.263e-14 inf 0 unsorted 0 dump 5
