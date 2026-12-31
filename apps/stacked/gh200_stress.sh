@@ -205,12 +205,12 @@ for n in range(num):
             other_diff = max([other_diff, abs(x[1] - y[1])])
         elif x != y:
             different += 1
-            d = max([abs(p - q) for p, q in zip(x[1:], y[1:])] + [0.0 if len(x) == len(y) else 1.0])
+            diff = max([abs(p - q) for p, q in zip(x[1:], y[1:])] + [0.0 if len(x) == len(y) else 1.0])
             if x[0] == y[0]:
-                largest = max(largest, d)
+                largest = max(largest, diff)
             else:
                 # rounding errors depend on the other crystals: one more step ends at another density within the tolerance
-                steps = max(steps, d)
+                steps = max(steps, diff)
                 print("run %i, %s: %i SCF steps, before %i" % (n, d["id"], x[0], y[0]))
     if count != crystals and n != num - 1:
         print("run %i: only %i of %i crystals" % (n, count, crystals))
