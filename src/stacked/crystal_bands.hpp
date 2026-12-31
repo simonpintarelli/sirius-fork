@@ -135,12 +135,26 @@ class Crystal_bands
     void
     finish_valence(Density& density__);
 
+    /// Prepare the expensive part of nonlocal_forces_stress() for the device, fetch_wave_functions() computes it.
+    /** Without this call, or if the device has no memory for it, the host does everything. */
+    void
+    prepare_band_sums(Potential const& potential__);
+    /// Host memory for the results of prepare_band_sums() in bytes.
+    static size_t
+    band_sums_bytes(Simulation_context const& ctx__, K_point_set const& kset__);
+
     /// Nonlocal part of forces (3, atom) and stress (9, atom) on the host, not symmetrized.
     /** Uses the wave-functions in the k-point set and the projections which generate_valence() has brought to the host.
      *  Returns false if this case is left to the normal code. */
     bool
     nonlocal_forces_stress(Potential const& potential__, mdarray<double, 2>& forces__,
                            mdarray<double, 2>& stress__) const;
+
+  private:
+    void
+    compute_band_sums();
+
+  public:
 
     /// The atoms or the lattice have changed: refresh G+k vectors and projectors, keep the wave-functions.
     void

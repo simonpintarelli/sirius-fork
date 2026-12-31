@@ -462,6 +462,45 @@ test_density(Crystal& c__, Backend& backend__, Crystal_bands& bands__)
     }
 }
 
+/// Nonlocal forces and stress with sums over bands from the host and from the backend.
+static void
+test_band_sums(Crystal& c__, Crystal_bands& bands__)
+{
+    auto const& potential = c__.dft->potential();
+    std::array<mdarray<double, 2>, 2> f, s;
+    for (int i : {0, 1}) {
+        if (i == 1) {
+            bands__.prepare_band_sums(potential);
+        }
+        bands__.wave_functions_to_host();
+        if (i == 1 && bands__.impl().band_sums.empty()) {
+            std::printf("  no sums over bands from the backend\n");
+            num_failed++;
+        }
+        if (!bands__.nonlocal_forces_stress(potential, f[i], s[i])) {
+            return;
+        }
+    }
+    double largest{0};
+    auto diff = [&](mdarray<double, 2> const& a, mdarray<double, 2> const& b) {
+        double d{0};
+        for (size_t i = 0; i < a.size(); i++) {
+            double const x = std::abs(a[i] - b[i]);
+            /* also for NaN */
+            if (!(x <= d)) {
+                d = x;
+            }
+            largest = std::max(largest, std::abs(a[i]));
+        }
+        return d;
+    };
+    double const df = diff(f[0], f[1]);
+    double const ds = diff(s[0], s[1]);
+    std::printf("  largest nonlocal term of forces and stress %.2e\n", largest);
+    report("nonlocal forces", df, 1e-10);
+    report("nonlocal stress", ds, 1e-10);
+}
+
 static void
 test_bands(std::string const& fname__, json const& change__, Backend& backend__, double tol__)
 {
@@ -530,6 +569,7 @@ test_bands(std::string const& fname__, json const& change__, Backend& backend__,
     req = stacked_diagonalize(c, backend__, bands, 1e-6, 1e-6, 20);
     bands.wave_functions_to_host();
     test_density(c, backend__, bands);
+    test_band_sums(c, bands);
 
     /* move an atom and deform the lattice; wave-functions stay on the device */
     auto& uc = ctx.unit_cell();

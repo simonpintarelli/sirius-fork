@@ -75,6 +75,8 @@ struct Host_memory
     size_t stored{0};
     /* only at the start, for forces, stress and a new basis: with many k-points this is more than everything else */
     size_t wave_functions{0};
+    /* only for forces and stress: sums over bands from the device */
+    size_t band_sums{0};
 };
 
 /// Host memory of a simulation context; single__: for a crystal which the stacked engine does not support.

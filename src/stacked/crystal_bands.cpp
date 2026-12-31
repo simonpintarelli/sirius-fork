@@ -843,6 +843,7 @@ Crystal_bands::fetch_wave_functions()
                                     static_cast<size_t>(c.k[ik].ngk) * c.num_bands * sizeof(complex_t));
         }
     }
+    this->compute_band_sums();
 }
 
 void

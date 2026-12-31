@@ -690,7 +690,7 @@ class Stream
         size_t all{0};
         for (auto& e : items_) {
             extra += e.host_extra;
-            all += e.host.wave_functions;
+            all += e.host.wave_functions + e.host.band_sums;
         }
         size_t const room = std::max(host_largest_extra_, all / 4);
         return host_used_locked(1) + room - std::min(room, extra) <= host_limit_ ||
@@ -782,7 +782,7 @@ class Stream
                 add_size_locked(e->number, static_cast<double>(e->host.stored + e->host.wave_functions));
             }
             host_largest_       = std::max(host_largest_, e->host.stored + e->host.wave_functions);
-            host_largest_extra_ = std::max(host_largest_extra_, e->host.wave_functions);
+            host_largest_extra_ = std::max(host_largest_extra_, e->host.wave_functions + e->host.band_sums);
             /* not needed any more, or starting functions which are there now */
             size_t const extra = e->crystal->host_wave_functions();
             if (!extra || e->stage == stage_t::open) {

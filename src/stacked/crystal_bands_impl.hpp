@@ -160,6 +160,19 @@ struct Crystal_bands::Impl
     bool new_geometry{false};
     bool new_potential{false};
     bool new_wave_functions{false};
+    /// Sums over bands W(G, i) = sum_n psi_n(G) z(n, i) for nonlocal forces and stress of one k-point and spin.
+    struct Band_sum
+    {
+        int ik{0};
+        int ispn{0};
+        /* number of occupied bands */
+        int n{0};
+        /* host: weights [n, num_beta] and the result [ngk, num_beta] */
+        mdarray<complex_t, 2> z;
+        mdarray<complex_t, 2> w;
+    };
+    /* prepared by prepare_band_sums(); empty if the host has to compute them itself */
+    std::vector<Band_sum> band_sums;
     /* wave-functions are in psi_host */
     bool fetched{false};
 

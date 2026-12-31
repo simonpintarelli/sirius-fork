@@ -276,6 +276,7 @@ estimate_host_memory(Simulation_context const& ctx__, K_point_set const& kset__,
         /* measured: projectors of each atom type and phases of the atoms, tables of the k-points */
         r.stored         = m.projectors + num_gk * 300;
         r.wave_functions = m.wave_functions;
+        r.band_sums      = Crystal_bands::band_sums_bytes(ctx__, kset__);
         if (ctx__.hubbard_correction()) {
             /* the occupation matrix needs them in each iteration */
             r.stored += r.wave_functions;
@@ -288,6 +289,9 @@ estimate_host_memory(Simulation_context const& ctx__, K_point_set const& kset__,
 }
 
 /* ------------------------------------------------- state machine ------------------------------------------------- */
+
+static std::pair<bool, bool>
+with_forces_and_stress(Simulation_context const& ctx__, Job const& job__);
 
 /// Points of the real-space grid for the density. The setup needs this number, therefore it is taken from the input.
 static double
@@ -402,7 +406,11 @@ Crystal::host_wave_functions() const
                        stage_ == stage_t::open;
     /* a new basis needs the old and the new ones; the starting functions of a new crystal are less */
     bool const twice = job_.task != job_task_t::energy && (stage_ != stage_t::open || num_relax_steps_);
-    return there && !failed_ ? host_memory_.wave_functions * (twice ? 2 : 1) : 0;
+    bool const forces = phase_ == phase_t::fetch || phase_ == phase_t::end_of_scf;
+    if (!there || failed_) {
+        return 0;
+    }
+    return host_memory_.wave_functions * (twice ? 2 : 1) + (forces ? host_memory_.band_sums : 0);
 }
 
 int
@@ -462,6 +470,9 @@ Crystal::run_host()
             }
             case phase_t::fetch: {
                 bands_->prepare_fetch();
+                if (auto const w = with_forces_and_stress(*ctx_, job_); w.first && w.second) {
+                    bands_->prepare_band_sums(dft_->potential());
+                }
                 next(stage_t::fetch, phase_t::end_of_scf);
                 break;
             }
@@ -507,6 +518,26 @@ no_lapw_forces(Simulation_context const& ctx__)
 #else
     return "LAPW forces are available only if SIRIUS is compiled with ScaLAPACK";
 #endif
+}
+
+/// True for forces and for stress if this job wants them.
+static std::pair<bool, bool>
+with_forces_and_stress(Simulation_context const& ctx__, Job const& job__)
+{
+    bool with_so     = ctx__.so_correction();
+    bool with_forces = !with_so && !no_lapw_forces(ctx__);
+    bool with_stress = !with_so && !ctx__.full_potential();
+    if (job__.task == job_task_t::energy && job__.input.contains("control")) {
+        /* the same switches as in sirius.scf, but on by default */
+        auto const& control = job__.input["control"];
+        if (control.contains("print_forces")) {
+            with_forces = with_forces && control["print_forces"].get<bool>();
+        }
+        if (control.contains("print_stress")) {
+            with_stress = with_stress && control["print_stress"].get<bool>();
+        }
+    }
+    return {with_forces, with_stress};
 }
 
 void
@@ -865,18 +896,10 @@ Crystal::end_of_scf()
     std::vector<r3::vector<double>> forces(na);
     r3::matrix<double> stress;
 
-    bool with_so     = ctx_->so_correction();
-    bool with_forces = !with_so && !no_lapw_forces(*ctx_);
-    bool with_stress = !with_so && !ctx_->full_potential();
-    if (job_.task == job_task_t::energy) {
-        /* the same switches as in sirius.scf, but on by default */
-        if (job_.input["control"].contains("print_forces")) {
-            with_forces = with_forces && job_.input["control"]["print_forces"].get<bool>();
-        }
-        if (job_.input["control"].contains("print_stress")) {
-            with_stress = with_stress && job_.input["control"]["print_stress"].get<bool>();
-        }
-    }
+    auto const [with_forces_, with_stress_] = with_forces_and_stress(*ctx_, job_);
+    /* lambda functions can not capture the names above */
+    bool const with_forces = with_forces_;
+    bool const with_stress = with_stress_;
 
     if (bands_ && with_forces && with_stress) {
         /* the largest part of both for big cells: done together */
@@ -933,7 +956,7 @@ Crystal::end_of_scf()
                 result_["forces"][ia] = {forces[ia][0], forces[ia][1], forces[ia][2]};
             }
         }
-        if (with_so) {
+        if (ctx_->so_correction()) {
             result_["note"] = "forces and stress are not available with spin-orbit coupling";
         } else if (no_lapw_forces(*ctx_)) {
             result_["note"] = no_lapw_forces(*ctx_);

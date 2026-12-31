@@ -18,6 +18,9 @@
  *  The projections \f$ \langle \beta | \psi \rangle \f$ are known from the band solver. The sum over bands
  *  \f$ W_i({\bf G}) = \sum_n z_{in} \psi_n({\bf G}) \f$ does not depend on the derivative and is done once for three
  *  components of the force and nine components of the stress. G-vectors are treated in blocks which fit in the cache.
+ *
+ *  The sum over bands is a product of large matrices and most of the work. The device computes it when it gives the
+ *  wave-functions to the host; see prepare_band_sums().
  */
 
 #include "beta_projectors/beta_projectors.hpp"
@@ -156,7 +159,154 @@ band_weights(Impl const& c__, Potential const& potential__, int ik__, int ispn__
     }
 }
 
+/// True if nonlocal_forces_stress() can treat this crystal; the remaining cases are done by the normal code.
+bool
+is_supported(Simulation_context const& ctx__)
+{
+    if (ctx__.full_potential() || ctx__.gamma_point() || ctx__.num_mag_dims() == 3) {
+        return false;
+    }
+    auto& uc = ctx__.unit_cell();
+    int num_beta{0};
+    for (int iat = 0; iat < uc.num_atom_types(); iat++) {
+        if (uc.atom_type(iat).spin_orbit_coupling()) {
+            return false;
+        }
+        num_beta += uc.atom_type(iat).mt_basis_size();
+    }
+    return num_beta > 0;
+}
+
 } // namespace
+
+size_t
+Crystal_bands::band_sums_bytes(Simulation_context const& ctx__, K_point_set const& kset__)
+{
+    if (!is_supported(ctx__)) {
+        return 0;
+    }
+    size_t num_beta{0};
+    for (int ia = 0; ia < ctx__.unit_cell().num_atoms(); ia++) {
+        num_beta += ctx__.unit_cell().atom(ia).mt_basis_size();
+    }
+    size_t bytes{0};
+    for (int ik = 0; ik < kset__.num_kpoints(); ik++) {
+        bytes += (kset__.get<double>(ik)->num_gkvec() + ctx__.num_bands()) * num_beta * ctx__.num_spinors() *
+                 sizeof(complex_t);
+    }
+    return bytes;
+}
+
+void
+Crystal_bands::prepare_band_sums(Potential const& potential__)
+{
+    auto& c = *impl_;
+    c.band_sums.clear();
+    if (!is_supported(c.ctx) || c.becp_host.size() != c.becp_size()) {
+        return;
+    }
+    for (int ik = 0; ik < static_cast<int>(c.k.size()); ik++) {
+        for (int ispn = 0; ispn < c.num_spin_steps; ispn++) {
+            Impl::Band_sum s;
+            s.ik   = ik;
+            s.ispn = ispn;
+            s.n    = c.k[ik].kp->num_occupied_bands(ispn);
+            if (!s.n) {
+                continue;
+            }
+            s.z = mdarray<complex_t, 2>({s.n, c.num_beta});
+            band_weights(c, potential__, ik, ispn, s.n, s.z);
+            /* the thread of the device must not wait for the system, which gives the memory when it is written */
+            s.w = mdarray<complex_t, 2>({c.k[ik].ngk, c.num_beta});
+            #pragma omp parallel for schedule(static)
+            for (int i = 0; i < c.num_beta; i++) {
+                std::fill_n(&s.w(0, i), c.k[ik].ngk, complex_t(0));
+            }
+            c.band_sums.push_back(std::move(s));
+        }
+    }
+}
+
+/// W = psi * z on the device, many k-points in one call.
+void
+Crystal_bands::compute_band_sums()
+{
+    auto& c = *impl_;
+
+    /* some columns of one matrix */
+    struct Piece
+    {
+        Impl::Band_sum* s;
+        int first;
+        int num;
+        size_t z_offset;
+        size_t w_offset;
+    };
+    std::vector<Piece> pieces;
+    size_t nz{0};
+    size_t nw{0};
+
+    auto run = [&]() {
+        if (pieces.empty()) {
+            return;
+        }
+        Device_array<complex_t> z(*c.backend, nz);
+        Device_array<complex_t> w(*c.backend, nw);
+        std::vector<Gemm_job> jobs;
+        for (auto& p : pieces) {
+            c.backend->copy_to_device(z.data() + p.z_offset, &p.s->z(0, p.first),
+                                      static_cast<size_t>(p.s->n) * p.num * sizeof(complex_t));
+            Gemm_job j;
+            j.m   = c.k[p.s->ik].ngk;
+            j.n   = p.num;
+            j.k   = p.s->n;
+            j.a   = c.psi_ptr(p.s->ik, p.s->ispn);
+            j.lda = j.m;
+            j.b   = z.data() + p.z_offset;
+            j.ldb = j.k;
+            j.c   = w.data() + p.w_offset;
+            j.ldc = j.m;
+            jobs.push_back(j);
+        }
+        c.backend->gemm(jobs);
+        for (auto& p : pieces) {
+            c.backend->copy_to_host(&p.s->w(0, p.first), w.data() + p.w_offset,
+                                    static_cast<size_t>(c.k[p.s->ik].ngk) * p.num * sizeof(complex_t));
+        }
+        pieces.clear();
+        nz = nw = 0;
+    };
+
+    /* the memory of the device belongs to the solver: take little, and less if there is not enough */
+    for (size_t limit : {size_t(1) << 28, size_t(1) << 25}) {
+        try {
+            for (auto& s : c.band_sums) {
+                size_t const ngk = c.k[s.ik].ngk;
+                size_t const col = (ngk + s.n) * sizeof(complex_t);
+                for (int first = 0; first < c.num_beta;) {
+                    size_t const used = (nz + nw) * sizeof(complex_t);
+                    size_t const room = used < limit ? (limit - used) / col : 0;
+                    int const num     = static_cast<int>(std::min(room, static_cast<size_t>(c.num_beta - first)));
+                    if (!num && !pieces.empty()) {
+                        run();
+                        continue;
+                    }
+                    pieces.push_back({&s, first, std::max(num, 1), nz, nw});
+                    nz += static_cast<size_t>(s.n) * pieces.back().num;
+                    nw += ngk * pieces.back().num;
+                    first += pieces.back().num;
+                }
+            }
+            run();
+            return;
+        } catch (std::bad_alloc const&) {
+            pieces.clear();
+            nz = nw = 0;
+        }
+    }
+    /* the host does it */
+    c.band_sums.clear();
+}
 
 bool
 Crystal_bands::nonlocal_forces_stress(Potential const& potential__, mdarray<double, 2>& forces__,
@@ -165,15 +315,8 @@ Crystal_bands::nonlocal_forces_stress(Potential const& potential__, mdarray<doub
     auto& c   = *impl_;
     auto& ctx = c.ctx;
     auto& uc  = ctx.unit_cell();
-    /* the remaining cases are done by the normal code */
-    if (ctx.full_potential() || ctx.gamma_point() || c.num_sc != 1 || !c.num_beta ||
-        c.becp_host.size() != c.becp_size()) {
+    if (!is_supported(ctx) || !c.num_beta || c.becp_host.size() != c.becp_size()) {
         return false;
-    }
-    for (int iat = 0; iat < uc.num_atom_types(); iat++) {
-        if (uc.atom_type(iat).spin_orbit_coupling()) {
-            return false;
-        }
     }
 
     int const nb{256};
@@ -207,8 +350,20 @@ Crystal_bands::nonlocal_forces_stress(Potential const& potential__, mdarray<doub
             if (!n) {
                 continue;
             }
-            mdarray<complex_t, 2> z({n, c.num_beta});
-            band_weights(c, potential__, ik, ispn, n, z);
+            /* the sums over bands from the device */
+            mdarray<complex_t, 2> sums;
+            for (auto& e : c.band_sums) {
+                if (e.ik == ik && e.ispn == ispn && e.n == n) {
+                    sums = std::move(e.w);
+                    e.z  = mdarray<complex_t, 2>();
+                    e.n  = 0;
+                }
+            }
+            mdarray<complex_t, 2> z;
+            if (!sums.size()) {
+                z = mdarray<complex_t, 2>({n, c.num_beta});
+                band_weights(c, potential__, ik, ispn, n, z);
+            }
             auto const& psi = kp.spinor_wave_functions().pw_coeffs(wf::spin_index(ispn));
 
             /* One thread for each block, also inside of the matrix product: it is too small for several threads. The
@@ -218,7 +373,10 @@ Crystal_bands::nonlocal_forces_stress(Potential const& potential__, mdarray<doub
             sum.zero();
             #pragma omp parallel
             {
-                mdarray<complex_t, 2> w({nb, std::max(max_group, uc.max_mt_basis_size())});
+                mdarray<complex_t, 2> w;
+                if (!sums.size()) {
+                    w = mdarray<complex_t, 2>({nb, std::max(max_group, uc.max_mt_basis_size())});
+                }
                 std::vector<double> buf(7 * nb);
                 double* gx[3] = {&buf[0], &buf[nb], &buf[2 * nb]};
                 double* re    = &buf[3 * nb];
@@ -239,10 +397,12 @@ Crystal_bands::nonlocal_forces_stress(Potential const& potential__, mdarray<doub
                     for (auto& gr : group) {
                         int first = c.atom_beta[gr.first][1];
                         int nbeta = c.atom_beta[gr.second - 1][1] + c.atom_beta[gr.second - 1][2] - first;
-                        la::wrap(la::lib_t::blas)
-                                .gemm('N', 'N', ng, nbeta, n, &la::constant<complex_t>::one(),
-                                      psi.at(memory_t::host, ig0, 0), psi.ld(), z.at(memory_t::host, 0, first), z.ld(),
-                                      &la::constant<complex_t>::zero(), w.at(memory_t::host), w.ld());
+                        if (!sums.size()) {
+                            la::wrap(la::lib_t::blas)
+                                    .gemm('N', 'N', ng, nbeta, n, &la::constant<complex_t>::one(),
+                                          psi.at(memory_t::host, ig0, 0), psi.ld(), z.at(memory_t::host, 0, first),
+                                          z.ld(), &la::constant<complex_t>::zero(), w.at(memory_t::host), w.ld());
+                        }
                         for (int i = gr.first; i < gr.second; i++) {
                             int ia         = c.atom_beta[i][0];
                             auto& type     = uc.atom(ia).type();
@@ -255,7 +415,9 @@ Crystal_bands::nonlocal_forces_stress(Potential const& potential__, mdarray<doub
                             double fx{0}, fy{0}, fz{0};
                             double s[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
                             for (int xi = 0; xi < c.atom_beta[i][2]; xi++) {
-                                auto const* wi  = reinterpret_cast<double const*>(&w(0, c.atom_beta[i][1] - first + xi));
+                                int const ibeta = c.atom_beta[i][1] + xi;
+                                auto const* wi  = reinterpret_cast<double const*>(
+                                        sums.size() ? &sums(ig0, ibeta) : &w(0, ibeta - first));
                                 double const* b = &beta.f(0, 0, beta.offset[type.id()] + xi, ib);
                                 /* multiply W with the phase factor and with i^l: the conjugated factors of <beta| are in
                                  * the plane-wave coefficients of the projector */
@@ -317,6 +479,7 @@ Crystal_bands::nonlocal_forces_stress(Potential const& potential__, mdarray<doub
             }
         }
     }
+    c.band_sums.clear();
     return true;
 }
 
