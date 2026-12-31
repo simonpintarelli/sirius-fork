@@ -941,7 +941,7 @@ Stress::calc_stress_kin_aux()
 
                         double f = kp->band_occupancy(i, ispin);
                         auto z = kp->spinor_wave_functions().pw_coeffs(igloc, wf::spin_index(ispin), wf::band_index(i));
-                        double d = fact * f * (std::pow(z.real(), 2) + std::pow(z.imag(), 2));
+                        double d = fact * f * (z.real() * z.real() + z.imag() * z.imag());
                         for (int mu : {0, 1, 2}) {
                             for (int nu : {0, 1, 2}) {
                                 tmp(mu, nu) += Gk[mu] * Gk[nu] * d;
