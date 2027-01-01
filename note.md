@@ -34,7 +34,7 @@ Complete calculations with start, forces and stress, for 8, 8, 6 and 5 SCF itera
   Compare the columns of the engine.
 - Three small crystals up to convergence: 4921 -> 5132 per hour, 6.5 -> 7.1 times the rate of sirius.scf.
 - Old and new engine in turn on one module, complete calculations, two runs of each: GPU-seconds for each crystal -7% at 2-8 atoms, -6% at 17-23, -15% at 24-60. This is the
-  better measure of the changes. 9-16 atoms: only the two changes one by one, -5% and -2% (SCF iterations).
+  better measure of the changes. 9-16 atoms: only one by one: change 1 below -5% (complete), changes 2 and 3 together -2% (SCF iterations only).
 
 ## What was changed on `gh200-work`
 
