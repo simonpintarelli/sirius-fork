@@ -233,7 +233,8 @@ class Backend_cuda : public Backend
     int fft_{fft_native};
     int gemm_{gemm_auto};
     int gemm_tile_{0};
-    double gemm_large_{0};
+    /* for the ordinary units and for the tensor cores */
+    double gemm_large_[2]{0, 0};
     int gemm_streams_{1};
     int plane_rows_{1};
     int eig_{eig_auto};
@@ -2105,9 +2106,11 @@ class Backend_cuda : public Backend
     {
         fft_       = env_choice("SIRIUS_STACKED_FFT", {"native", "cufft", "lines", "planes", "planes_general"});
         gemm_      = env_choice("SIRIUS_STACKED_GEMM", {"auto", "native", "cublas", "cublas_batched"});
+        char const* tile = std::getenv("SIRIUS_STACKED_GEMM_TILE");
         gemm_tile_ =
                 env_choice("SIRIUS_STACKED_GEMM_TILE", {"32x32x32", "64x32x32", "64x64x32", "64x64x32r8", "64x64x16",
-                                                        "32x32x64", "32x32x32simple", "tensor64x64", "tensor64x32"});
+                                                        "32x32x64", "32x32x32simple", "tensor64x64", "tensor64x32",
+                                                        "mixed64x64"});
         eig_       = env_choice("SIRIUS_STACKED_EIG", {"auto", "jacobi", "batched", "single"});
         eig_merge_ = env_choice("SIRIUS_STACKED_EIG_MERGE", {"1", "0"}) == 0;
         check_     = env_choice("SIRIUS_STACKED_CHECK", {"0", "1"}) == 1;
@@ -2115,7 +2118,8 @@ class Backend_cuda : public Backend
         times_     = env_choice("SIRIUS_STACKED_TIMES", {"1", "0"}) == 0;
         /* the time of our kernel exceeds that of cuBLAS (faster, but one launch for each product) from here on; for the
            kernel with tensor cores this is an estimate */
-        gemm_large_ = 1e6 * env_number("SIRIUS_STACKED_GEMM_LARGE", gemm_tensor() ? 400 : 100);
+        gemm_large_[0] = 1e6 * env_number("SIRIUS_STACKED_GEMM_LARGE", 100);
+        gemm_large_[1] = 1e6 * env_number("SIRIUS_STACKED_GEMM_LARGE", 400);
         plane_rows_ = 1 << env_choice("SIRIUS_STACKED_FFT_ROWS", {"1", "2", "4"});
         fft_chunk_  = env_megabytes("SIRIUS_STACKED_FFT_CHUNK", size_t(2048) << 20);
         /* the queue is emptied to measure the time of a product */
@@ -2130,9 +2134,12 @@ class Backend_cuda : public Backend
         CALL_CUDA(cudaGetDevice, (&device_));
         CALL_CUDA(cudaSetDevice, (device_));
         CALL_CUDA(cudaDeviceGetAttribute, (&max_shared_, cudaDevAttrMaxSharedMemoryPerBlockOptin, device_));
+        int major{0};
+        CALL_CUDA(cudaDeviceGetAttribute, (&major, cudaDevAttrComputeCapabilityMajor, device_));
+        if (!tile || !*tile) {
+            gemm_tile_ = major < 8 ? 0 : 9;
+        }
         if (gemm_tensor()) {
-            int major{0};
-            CALL_CUDA(cudaDeviceGetAttribute, (&major, cudaDevAttrComputeCapabilityMajor, device_));
             if (major < 8) {
                 throw std::runtime_error(
                         "stacked engine: the device has no tensor cores for double precision, choose another "
@@ -2155,7 +2162,7 @@ class Backend_cuda : public Backend
             CALL_LIB(cublasSetStream, (e.blas, e.stream));
         }
         CALL_LIB(cusolverDnCreate, (&solver_));
-        if (env_choice("SIRIUS_STACKED_PRIORITY", {"0", "1"}) == 1) {
+        if (env_choice("SIRIUS_STACKED_PRIORITY", {"1", "0"}) == 0) {
             /* the number is clamped to the highest priority which the device has */
             CALL_CUDA(cudaStreamCreateWithPriority, (&urgent_, cudaStreamNonBlocking, -100));
             CALL_CUDA(cudaEventCreateWithFlags, (&handover_, cudaEventDisableTiming));
@@ -2383,11 +2390,18 @@ class Backend_cuda : public Backend
         run_bands(jobs, true);
     }
 
-    /// True if our kernel for products uses the tensor cores.
+    /// True if our kernel for products uses the tensor cores for all or some of them.
     bool
     gemm_tensor() const
     {
         return gemm_tile_ >= 7;
+    }
+
+    /// The same for one product. It depends only on the product, so that the result does not depend on the others.
+    bool
+    gemm_tensor(Gemm_job const& e__) const
+    {
+        return gemm_tile_ == 7 || gemm_tile_ == 8 || (gemm_tile_ == 9 && e__.op_a == 'C');
     }
 
     static Gemm_item
@@ -2564,6 +2578,19 @@ class Backend_cuda : public Backend
                 gemm_tensor_kernel<Gemm_tensor_kernel<64, 32>>(jobs__);
                 break;
             }
+            case 9: {
+                std::vector<Gemm_job const*> tensor, ordinary;
+                for (auto const* e : jobs__) {
+                    (gemm_tensor(*e) ? tensor : ordinary).push_back(e);
+                }
+                if (!tensor.empty()) {
+                    gemm_tensor_kernel<Gemm_tensor_kernel<64, 64>>(tensor);
+                }
+                if (!ordinary.empty()) {
+                    gemm_native_kernel<Gemm_kernel<>>(ordinary);
+                }
+                break;
+            }
             default: {
                 gemm_native_kernel<Gemm_kernel<>>(jobs__);
             }
@@ -2607,7 +2634,7 @@ class Backend_cuda : public Backend
         std::vector<double> load(num_extra + 1, 0);
         for (auto const* e : native__) {
             /* our kernel is about five times slower, but not with tensor cores */
-            load[0] += (gemm_tensor() ? 1 : 5) * num_op(e);
+            load[0] += (gemm_tensor(*e) ? 1 : 5) * num_op(e);
         }
         /* the longest products first, each goes to the stream with the least work */
         auto library = library__;
@@ -2774,7 +2801,7 @@ class Backend_cuda : public Backend
                 check_matrix(e.a, e.lda, ca ? e.k : e.m, ca ? e.m : e.k, "matrix A");
                 check_matrix(e.b, e.ldb, cb ? e.n : e.k, cb ? e.k : e.n, "matrix B");
             }
-            bool const large = 8.0 * e.m * e.n * e.k > gemm_large_;
+            bool const large = 8.0 * e.m * e.n * e.k > gemm_large_[gemm_tensor(e)];
             if (!empty && gemm_ != gemm_native && (gemm_ != gemm_auto || large)) {
                 library.push_back(&e);
             } else {

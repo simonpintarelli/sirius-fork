@@ -58,9 +58,9 @@ Two tables show where the time of the lists goes: use of the device threads and 
 tail; and for one crystal the seconds of each stage of an SCF iteration on the host, on the device and in waiting, next to what
 is done once: set-up, forces and stress. If there is time left, the lists are calculated again, with the difference of the energies:
 without forces and stress, the class 24-60 with one
-host thread for each crystal (`--omp_threads=1`; idle cores help large crystals by default), with the matrix products on the tensor
-cores (`SIRIUS_STACKED_GEMM_TILE=tensor64x64`), with one stack (`--stacks=1`) and with high priority for the eigen-solver
-(`SIRIUS_STACKED_PRIORITY=1`), then the others with one thread and the class 9-16 also with the tensor cores and the open stack
+host thread for each crystal (`--omp_threads=1`; idle cores help large crystals by default), with the matrix products without
+tensor cores (`SIRIUS_STACKED_GEMM_TILE=32x32x32`), with one stack (`--stacks=1`) and without high priority for the eigen-solver
+(`SIRIUS_STACKED_PRIORITY=0`), then the others with one thread and the class 9-16 also without tensor cores and with the open stack
 (`--open_stack=yes`).
 
 Five crystals have hundreds of k-points: one iteration of sirius.scf takes so long that there is no time for it. They have a coarser

@@ -39,14 +39,14 @@ CLASSES = {"small": ((2, 8, 4, 8, 8), (9, 16, 4, 8, 8)), "large": ((17, 23, 4, 4
 # calculate these crystals with a coarser grid, which has 1/4 to 1/8 of the k-points; what else is large in them stays
 GRIDS = {"CrRh2Se4": [6, 6, 4], "F8Mg2Sr2": [6, 6, 4], "Al8Mn4Sc": [5, 5, 4], "Cr2Mn2O12Y4": [4, 4, 3],
          "In8Lu10Ni4": [3, 2, 6]}
-TENSOR = "SIRIUS_STACKED_GEMM_TILE=tensor64x64"
+ORDINARY = "SIRIUS_STACKED_GEMM_TILE=32x32x32"
 # the list of a class once more with other options, in this order while there is time: name, option or variable of the environment,
-# class. Only SCF iterations, without forces and stress; one host thread for each crystal; matrix products with the tensor cores;
-# one stack; high priority for the small launches of the eigen-solver; the open stack. The order is that of their importance
+# class. Only SCF iterations, without forces and stress; one host thread for each crystal; matrix products without tensor
+# cores; one stack; no priority for the small launches of the eigen-solver; the open stack. The order is that of their importance
 OTHERS = (("stream_scf", "", "24-60"), ("stream_scf", "", "09-16"), ("stream_scf", "", "02-08"),
-          ("stream_cores", "--omp_threads=1", "24-60"), ("stream_tensor", TENSOR, "24-60"), ("stream_1", "--stacks=1", "24-60"),
-          ("stream_priority", "SIRIUS_STACKED_PRIORITY=1", "24-60"), ("stream_scf", "", "17-23"),
-          ("stream_cores", "--omp_threads=1", "09-16"), ("stream_tensor", TENSOR, "09-16"), ("stream_open", "--open_stack=yes", "09-16"),
+          ("stream_cores", "--omp_threads=1", "24-60"), ("stream_tensor", ORDINARY, "24-60"), ("stream_1", "--stacks=1", "24-60"),
+          ("stream_priority", "SIRIUS_STACKED_PRIORITY=0", "24-60"), ("stream_scf", "", "17-23"),
+          ("stream_cores", "--omp_threads=1", "09-16"), ("stream_tensor", ORDINARY, "09-16"), ("stream_open", "--open_stack=yes", "09-16"),
           ("stream_cores", "--omp_threads=1", "17-23"))
 # crystals of the run "whole": up to convergence with forces and stress. They are small and converge in both programs in about
 # 20 SCF iterations, others would need too much time
@@ -439,7 +439,7 @@ def copies_of(d, num, most):
 
 def short(option):
     """name of an option of sirius.stream or of a variable of the environment in the tables"""
-    return "tensor cores" if option == TENSOR else option.lstrip("-").replace("SIRIUS_STACKED_", "")
+    return "no tensor cores" if option == ORDINARY else option.lstrip("-").replace("SIRIUS_STACKED_", "")
 
 
 def only_scf(jobs):

@@ -165,16 +165,22 @@ faster. A crystal then has other rounding errors in another stack, and degenerat
 `SIRIUS_STACKED_EIG_MERGE=0` switches this off. The summary of `sirius.stream` lists the batches.
 
 The eigen-solver and `potrf` make many small launches, one after the other. If another stack has large kernels in the queue,
-each of these launches may have to wait. `SIRIUS_STACKED_PRIORITY=1` gives them a CUDA stream of high priority; if it helps
-is not known yet, the comparison of versions (`--scan`) measures it.
+each of these launches may have to wait. Therefore they have a CUDA stream of high priority. On a GH200 this takes 15 to 20% from
+the time of the eigen-solver at 17 to 60 atoms, and the large kernels of the other stack get slower by nearly as much.
+`SIRIUS_STACKED_PRIORITY=0` switches it off.
 
 Our kernel for matrix products uses the ordinary units for double precision (34 TFlop/s on H100). Batched calls of cuBLAS
 reach 43 to 56 TFlop/s, so they must use the tensor cores (67 TFlop/s), but they want products of one shape: the k-points
 have different numbers of plane waves, and the last digits then depend on the batch. `SIRIUS_STACKED_GEMM_TILE=tensor64x64`
 selects a kernel of our own with tensor cores (`gpu/tensor.hpp`) for products of any shape in one launch; a result does not
-depend on the other products. It has other rounding errors than the default kernel. The backend compares both kernels at the
-start and refuses to work if the new one is wrong; the test does the same with many more shapes. It is off until its speed
-has been measured: see the comparison of versions (`--scan`) and the line `tensor cores` in the tables of `gh200_large.sh`.
+depend on the other products. It has other rounding errors than the ordinary kernel. The backend compares both kernels at the
+start and refuses to work if the new one is wrong; the test does the same with many more shapes.
+
+On a GH200 products with A^H (overlaps and projections: thousands of terms, a small result) take half the time with the tensor
+cores at 2 to 23 atoms and two thirds at 24 to 60 atoms; all others (rotations of wave-functions) get no faster, and a little
+slower for small crystals. The default `mixed64x64` uses them only for products with A^H. GPU-seconds per SCF iteration together
+with the high priority, against `32x32x32` and no priority: the same at 2 to 8 atoms, -2% at 9 to 16, -5% at 17 to 23, -3% at
+24 to 60. Repeated runs differed by up to 3%.
 
 cuSOLVER does not converge for some matrices of crystals with high symmetry. Such a matrix is solved again alone with
 `Xsyevd`, with its rows and columns in reversed order (in the same order 49 of 134 matrices failed again; eight of
